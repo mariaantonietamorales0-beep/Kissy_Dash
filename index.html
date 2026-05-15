@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kissy Dash - Official Brand Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap');
+
+        :root {
+            --kissy-pink: #ff4d94;
+            --kissy-dark: #2d2d2d;
+            --kissy-gold: #ffd700;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #ffeef5;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .kissy-font {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        #game-viewport {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.9) 0%, rgba(255, 200, 220, 0.6) 100%);
+            overflow: hidden;
+        }
+
+        #player-wrapper {
+            position: absolute;
+            width: 140px;
+            height: auto;
+            z-index: 50;
+            filter: drop-shadow(0 15px 30px rgba(255, 77, 148, 0.6));
+            pointer-events: none;
+            will-change: transform, left, width;
+            transition: width 0.5s ease, filter 0.3s ease;
+        }
+
+        .player-kissy {
+            font-size: 120px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: font-size 0.5s ease;
+            animation: kissyPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes kissyPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .player-big .player-kissy {
+            font-size: 170px;
+        }
+
+        .player-big {
+            width: 190px !important;
+            filter: drop-shadow(0 0 40px rgba(59, 130, 246, 0.8)) drop-shadow(0 15px 30px rgba(59, 130, 246, 0.4)) !important;
+        }
+
+        .powerup-glow-blue {
+            animation: glowBlue 1.5s ease-in-out infinite;
+        }
+
+        @keyframes glowBlue {
+            0%, 100% {
+                filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.6)) drop-shadow(0 0 20px rgba(59, 130, 246, 0.4));
+            }
+            50% {
+                filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.9)) drop-shadow(0 0 35px rgba(59, 130, 246, 0.6));
+            }
+        }
+
+        .powerup-glow-dark {
+            animation: glowDark 1.5s ease-in-out infinite;
+        }
+
+        @keyframes glowDark {
+            0%, 100% {
+                filter: drop-shadow(0 0 8px rgba(80, 0, 80, 0.6)) drop-shadow(0 0 20px rgba(60, 0, 60, 0.8));
+            }
+            50% {
+                filter: drop-shadow(0 0 18px rgba(120, 0, 120, 0.9)) drop-shadow(0 0 40px rgba(80, 0, 80, 1));
+            }
+        }
+
+        .hazard-glow-black {
+            animation: glowBlack 1.5s ease-in-out infinite;
+        }
+
+        @keyframes glowBlack {
+            0%, 100% {
+                filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 15px rgba(30, 0, 0, 0.9));
+            }
+            50% {
+                filter: drop-shadow(0 0 12px rgba(0, 0, 0, 1)) drop-shadow(0 0 30px rgba(40, 0, 0, 1));
+            }
+        }
+
+        .item {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        .brand-hud {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 100;
+        }
+
+        .hud-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 25px;
+            border: 2px solid var(--kissy-pink);
+            box-shadow: 0 8px 20px rgba(255, 77, 148, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-pause {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid var(--kissy-pink);
+            box-shadow: 0 4px 15px rgba(255, 77, 148, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+            flex-shrink: 0;
+        }
+
+        .btn-pause:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(255, 77, 148, 0.3);
+        }
+
+        .btn-pause:active {
+            transform: scale(0.95);
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.4s ease;
+        }
+
+        .btn-main {
+            background: linear-gradient(135deg, var(--kissy-pink) 0%, #ff80b3 100%);
+            color: white;
+            padding: 20px 60px;
+            border-radius: 60px;
+            font-size: 1.6rem;
+            box-shadow: 0 12px 24px rgba(255, 77, 148, 0.4);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: none;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-main:hover {
+            transform: scale(1.08);
+            box-shadow: 0 15px 35px rgba(255, 77, 148, 0.5);
+        }
+
+        .btn-main:active {
+            transform: scale(0.96);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 77, 148, 0.1);
+            color: var(--kissy-pink);
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            border: 2px solid var(--kissy-pink);
+            box-shadow: 0 4px 12px rgba(255, 77, 148, 0.15);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .btn-secondary:hover {
+            transform: scale(1.06);
+            background: rgba(255, 77, 148, 0.15);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.96);
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particleFade 0.8s ease-out forwards;
+        }
+
+        @keyframes particleFade {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .combo-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 2.5rem;
+            pointer-events: none;
+            text-shadow: 2px 2px 0px white;
+            animation: comboPop 0.6s ease-out forwards;
+            z-index: 60;
+        }
+
+        @keyframes comboPop {
+            0% { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+            50% { transform: scale(1.3) rotate(5deg); opacity: 1; }
+            100% { transform: translateY(-80px) scale(1) rotate(0deg); opacity: 0; }
+        }
+
+        .big-emoji {
+            font-size: 140px;
+            line-height: 1;
+            filter: drop-shadow(0 10px 30px rgba(255, 77, 148, 0.4));
+            animation: bigBounce 3s ease-in-out infinite;
+        }
+
+        @keyframes bigBounce {
+            0%, 100% { transform: translateY(0) scale(1) rotate(-3deg); }
+            50% { transform: translateY(-15px) scale(1.05) rotate(3deg); }
+        }
+
+        .timer-bar {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 6px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            z-index: 55;
+            display: none;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            border-radius: 3px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+        }
+
+        #pause-overlay {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(15px);
+            z-index: 300;
+        }
+
+        .pause-icon-big {
+            font-size: 80px;
+            color: var(--kissy-pink);
+            margin-bottom: 16px;
+            animation: pausePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pausePulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-viewport">
+        <div class="brand-hud">
+            <div class="hud-card">
+                <i class="fa-solid fa-star text-pink-500 text-xl animate-pulse"></i>
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-gray-400 leading-none">Estilo</p>
+                    <p id="score-val" class="text-2xl kissy-font text-pink-600 leading-none">0</p>
+                </div>
+            </div>
+            <div class="hud-card">
+                <div class="flex gap-2" id="lives-container"></div>
+            </div>
+            <div class="btn-pause" id="btn-pause" style="display: none;" title="Pausar">
+                <i class="fa-solid fa-pause text-pink-500 text-lg"></i>
+            </div>
+        </div>
+
+        <div id="start-screen" class="overlay">
+            <div class="big-emoji mb-6">💋</div>
+            <div class="mb-4">
+                <div class="bg-white px-6 py-2 rounded-full shadow-lg border-2 border-pink-200 inline-block">
+                    <span class="text-pink-500 font-bold uppercase tracking-widest text-xs">Juego de KS Beauty</span>
+                </div>
+            </div>
+            <h1 class="text-6xl kissy-font text-pink-500 mb-4 tracking-tighter">KISSY DASH</h1>
+            <p class="text-gray-500 mb-12 max-w-sm text-lg leading-snug">
+                ¡Atrapa el glamour y mantén el estilo! <br>
+                <span class="text-pink-400 font-bold">Desliza para mover a Kissy</span>
+            </p>
+            <button id="btn-start" class="btn-main kissy-font">¡A JUGAR!</button>
+        </div>
+
+        <div id="game-over" class="overlay" style="display: none; opacity: 0;">
+            <div class="mb-6">
+                <i class="fa-solid fa-heart-crack text-pink-300 text-7xl"></i>
+            </div>
+            <h2 class="text-5xl kissy-font text-gray-800 mb-2">¡Tiempo de Retoque!</h2>
+            <p class="text-2xl text-gray-500 mb-10">Puntos de estilo: <span id="final-score" class="font-black text-pink-500">0</span></p>
+            <button id="btn-retry" class="btn-main kissy-font">REINTENTAR</button>
+        </div>
+
+        <div id="pause-overlay" class="overlay" style="display: none; opacity: 0;">
+            <div class="pause-icon-big">
+                <i class="fa-solid fa-pause"></i>
+            </div>
+            <h2 class="text-5xl kissy-font text-pink-500 mb-2">PAUSA</h2>
+            <p class="text-gray-400 mb-10 text-lg">¿Listo para seguir brillando?</p>
+            <button id="btn-resume" class="btn-main kissy-font" style="margin-bottom: 16px;">
+                <i class="fa-solid fa-play mr-2"></i>CONTINUAR
+            </button>
+            <button id="btn-quit" class="btn-secondary">
+                <i class="fa-solid fa-house mr-2"></i>SALIR
+            </button>
+        </div>
+
+        <div id="player-wrapper">
+            <div class="player-kissy">💋</div>
+            <div class="timer-bar" id="timer-bar">
+                <div class="timer-bar-fill" id="timer-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var viewport = document.getElementById('game-viewport');
+        var player = document.getElementById('player-wrapper');
+        var scoreVal = document.getElementById('score-val');
+        var livesContainer = document.getElementById('lives-container');
+        var startScreen = document.getElementById('start-screen');
+        var gameOverScreen = document.getElementById('game-over');
+        var finalScore = document.getElementById('final-score');
+        var btnStart = document.getElementById('btn-start');
+        var btnRetry = document.getElementById('btn-retry');
+        var btnPause = document.getElementById('btn-pause');
+        var pauseOverlay = document.getElementById('pause-overlay');
+        var btnResume = document.getElementById('btn-resume');
+        var btnQuit = document.getElementById('btn-quit');
+        var timerBar = document.getElementById('timer-bar');
+        var timerBarFill = document.getElementById('timer-bar-fill');
+
+        var gameState = {
+            score: 0,
+            lives: 3,
+            active: false,
+            paused: false,
+            speedMultiplier: 1,
+            combo: 0,
+            playerWidth: 140,
+            isBig: false,
+            bigTimer: null,
+            bigInterval: null,
+            bigStartTime: 0,
+            bigDuration: 10000
+        };
+
+        var targetX = window.innerWidth / 2 - (gameState.playerWidth / 2);
+        var currentX = targetX;
+        var lastX = currentX;
+        var spawnTimeout = null;
+        var rafId = null;
+
+        function updateLivesUI() {
+            livesContainer.innerHTML = '';
+            for (var i = 0; i < 3; i++) {
+                var heart = document.createElement('i');
+                var cls = i < gameState.lives ? 'fa-solid fa-heart text-2xl transition-all duration-300 text-pink-500' : 'fa-solid fa-heart text-2xl transition-all duration-300 text-gray-200';
+                heart.className = cls;
+                livesContainer.appendChild(heart);
+            }
+        }
+
+        function activateBigMode() {
+            gameState.isBig = true;
+            gameState.bigStartTime = Date.now();
+            player.classList.add('player-big');
+            gameState.playerWidth = 190;
+            timerBar.style.display = 'block';
+
+            triggerVisualMessage('💊 ¡MEGA TAMAÑO!', window.innerWidth / 2 - 120, window.innerHeight / 2, '#3b82f6');
+
+            gameState.bigInterval = setInterval(function() {
+                var elapsed = Date.now() - gameState.bigStartTime;
+                var remaining = gameState.bigDuration - elapsed;
+                if (remaining <= 0) {
+                    deactivateBigMode();
+                } else {
+                    var pct = (remaining / gameState.bigDuration) * 100;
+                    timerBarFill.style.width = pct + '%';
+                }
+            }, 100);
+        }
+
+        function deactivateBigMode() {
+            gameState.isBig = false;
+            gameState.playerWidth = 140;
+            player.classList.remove('player-big');
+            timerBar.style.display = 'none';
+            timerBarFill.style.width = '100%';
+            if (gameState.bigInterval) {
+                clearInterval(gameState.bigInterval);
+                gameState.bigInterval = null;
+            }
+            triggerVisualMessage('Volví a la normalidad', window.innerWidth / 2 - 100, window.innerHeight / 2, '#ff4d94');
+        }
+
+        function pauseGame() {
+            if (!gameState.active || gameState.paused) return;
+            gameState.paused = true;
+
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (rafId) cancelAnimationFrame(rafId);
+
+            pauseOverlay.style.display = 'flex';
+            requestAnimationFrame(function() {
+                pauseOverlay.style.opacity = '1';
+            });
+        }
+
+        function resumeGame() {
+            if (!gameState.active || !gameState.paused) return;
+            gameState.paused = false;
+
+            pauseOverlay.style.opacity = '0';
+            setTimeout(function() {
+                pauseOverlay.style.display = 'none';
+                gameLoop();
+                spawnManager();
+            }, 300);
+        }
+
+        function quitToMenu() {
+            if (gameState.bigInterval) clearInterval(gameState.bigInterval);
+            if (gameState.bigTimer) clearTimeout(gameState.bigTimer);
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (rafId) cancelAnimationFrame(rafId);
+
+            gameState.active = false;
+            gameState.paused = false;
+            gameState.isBig = false;
+            player.classList.remove('player-big');
+            timerBar.style.display = 'none';
+            btnPause.style.display = 'none';
+
+            pauseOverlay.style.opacity = '0';
+            setTimeout(function() {
+                pauseOverlay.style.display = 'none';
+                startScreen.style.display = 'flex';
+                startScreen.style.opacity = '1';
+            }, 300);
+
+            var allItems = viewport.querySelectorAll('.item');
+            for (var k = 0; k < allItems.length; k++) {
+                allItems[k].remove();
+            }
+        }
+
+        function returnToStart() {
+            if (gameState.bigInterval) clearInterval(gameState.bigInterval);
+            if (gameState.bigTimer) clearTimeout(gameState.bigTimer);
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (rafId) cancelAnimationFrame(rafId);
+
+            gameState.active = false;
+            gameState.paused = false;
+            gameState.isBig = false;
+            gameState.score = 0;
+            gameState.lives = 3;
+            gameState.combo = 0;
+            gameState.speedMultiplier = 1;
+            gameState.playerWidth = 140;
+            scoreVal.innerText = '0';
+            updateLivesUI();
+            timerBar.style.display = 'none';
+            timerBarFill.style.width = '100%';
+            player.classList.remove('player-big');
+            btnPause.style.display = 'none';
+
+            gameOverScreen.style.opacity = '0';
+            setTimeout(function() {
+                gameOverScreen.style.display = 'none';
+                startScreen.style.display = 'flex';
+                startScreen.style.opacity = '1';
+            }, 300);
+
+            var allItems = viewport.querySelectorAll('.item');
+            for (var k = 0; k < allItems.length; k++) {
+                allItems[k].remove();
+            }
+        }
+
+        btnPause.addEventListener('click', function(e) {
+            e.stopPropagation();
+            pauseGame();
+        });
+
+        btnPause.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            pauseGame();
+        });
+
+        btnResume.addEventListener('click', function(e) {
+            e.stopPropagation();
+            resumeGame();
+        });
+
+        btnResume.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            resumeGame();
+        });
+
+        btnQuit.addEventListener('click', function(e) {
+            e.stopPropagation();
+            quitToMenu();
+        });
+
+        btnQuit.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            quitToMenu();
+        });
+
+        btnStart.addEventListener('click', function(e) {
+            e.stopPropagation();
+            initGame();
+        });
+
+        btnStart.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            initGame();
+        });
+
+        btnRetry.addEventListener('click', function(e) {
+            e.stopPropagation();
+            returnToStart();
+        });
+
+        btnRetry.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            returnToStart();
+        });
+
+        function initGame() {
+            if (gameState.bigInterval) clearInterval(gameState.bigInterval);
+            if (gameState.bigTimer) clearTimeout(gameState.bigTimer);
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (rafId) cancelAnimationFrame(rafId);
+
+            var allItems = viewport.querySelectorAll('.item');
+            for (var k = 0; k < allItems.length; k++) {
+                allItems[k].remove();
+            }
+
+            gameState.isBig = false;
+            gameState.paused = false;
+            gameState.playerWidth = 140;
+            player.classList.remove('player-big');
+            timerBar.style.display = 'none';
+            timerBarFill.style.width = '100%';
+            gameOverScreen.style.display = 'none';
+            gameOverScreen.style.opacity = '0';
+
+            startScreen.style.transition = 'opacity 0.4s ease';
+            startScreen.style.opacity = '0';
+            setTimeout(function() {
+                startScreen.style.display = 'none';
+                gameState.active = true;
+                gameState.score = 0;
+                gameState.lives = 3;
+                gameState.combo = 0;
+                gameState.speedMultiplier = 1;
+                scoreVal.innerText = '0';
+                updateLivesUI();
+                currentX = window.innerWidth / 2 - (gameState.playerWidth / 2);
+                targetX = currentX;
+                lastX = currentX;
+                player.style.left = currentX + 'px';
+                player.style.top = (window.innerHeight - 200) + 'px';
+                btnPause.style.display = 'flex';
+                gameLoop();
+                spawnManager();
+            }, 400);
+        }
+
+        function gameActive() { return gameState.active && !gameState.paused; }
+
+        window.addEventListener('mousemove', function(e) {
+            if (!gameActive()) return;
+            targetX = e.clientX - (gameState.playerWidth / 2);
+        });
+
+        window.addEventListener('touchmove', function(e) {
+            if (!gameActive()) return;
+            e.preventDefault();
+            targetX = e.touches[0].clientX - (gameState.playerWidth / 2);
+        }, { passive: false });
+
+        function gameLoop() {
+            if (!gameState.active || gameState.paused) return;
+
+            currentX += (targetX - currentX) * 0.2;
+            var maxRight = window.innerWidth - gameState.playerWidth;
+            currentX = Math.max(0, Math.min(maxRight, currentX));
+            player.style.left = currentX + 'px';
+            var velocity = currentX - lastX;
+            var tilt = velocity * 0.8;
+            player.style.transform = 'rotate(' + tilt + 'deg)';
+            lastX = currentX;
+
+            rafId = requestAnimationFrame(gameLoop);
+        }
+
+        function spawnManager() {
+            if (!gameState.active || gameState.paused) return;
+
+            var roll = Math.random();
+            var item = document.createElement('div');
+            item.className = 'item';
+
+            if (roll > 0.92) {
+                item.innerHTML = '<span class="powerup-glow-dark">☠️</span>';
+                item.dataset.type = 'powerup_skull';
+            } else if (roll > 0.84) {
+                item.innerHTML = '<span class="powerup-glow-blue">💊</span>';
+                item.dataset.type = 'powerup_pill';
+            } else if (roll > 0.76) {
+                item.innerHTML = '<span class="hazard-glow-black">☁️</span>';
+                item.dataset.type = 'hazard';
+            } else {
+                var goodies = ['💖', '💎', '💄', '🎀', '✨', '🍭'];
+                item.innerHTML = goodies[Math.floor(Math.random() * goodies.length)];
+                item.dataset.type = 'collectible';
+            }
+
+            var x = Math.random() * (window.innerWidth - 60);
+            item.style.left = x + 'px';
+            item.style.top = '-80px';
+            viewport.appendChild(item);
+
+            animateItem(item);
+
+            var nextSpawn = Math.max(350, 1100 - (gameState.score * 4));
+            spawnTimeout = setTimeout(spawnManager, nextSpawn);
+        }
+
+        function animateItem(item) {
+            var y = -80;
+            var baseSpeed = 4 + (Math.random() * 2);
+            var speed = baseSpeed * gameState.speedMultiplier;
+
+            function step() {
+                if (!gameState.active || gameState.paused || !item.parentNode) return;
+
+                y += speed;
+                item.style.top = y + 'px';
+
+                var p = player.getBoundingClientRect();
+                var i = item.getBoundingClientRect();
+
+                var hitboxShrink = gameState.isBig ? 20 : 30;
+
+                if (
+                    p.left + hitboxShrink < i.right &&
+                    p.right - hitboxShrink > i.left &&
+                    p.top + hitboxShrink < i.bottom &&
+                    p.bottom - hitboxShrink > i.top
+                ) {
+                    processCollision(item);
+                    return;
+                }
+
+                if (y > window.innerHeight) {
+                    item.remove();
+                } else {
+                    requestAnimationFrame(step);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        function processCollision(item) {
+            var type = item.dataset.type;
+            var rect = item.getBoundingClientRect();
+            var cx = rect.left + 30;
+            var cy = rect.top + 30;
+
+            if (type === 'collectible') {
+                gameState.score += 15;
+                gameState.combo++;
+                if (gameState.combo % 10 === 0) triggerVisualMessage('¡GLAMOUR!', rect.left, rect.top, '#ff4d94');
+                createVfx(cx, cy, '#ff4d94');
+
+            } else if (type === 'hazard') {
+                gameState.lives--;
+                gameState.combo = 0;
+                updateLivesUI();
+                createVfx(cx, cy, '#94a3b8');
+                triggerVisualMessage('☁️ ¡Daño!', rect.left - 20, rect.top, '#333');
+                player.style.filter = 'brightness(1.5) saturate(2) drop-shadow(0 0 30px red)';
+                setTimeout(function() {
+                    player.style.filter = 'drop-shadow(0 15px 30px rgba(255, 77, 148, 0.6))';
+                }, 150);
+                if (gameState.lives <= 0) {
+                    stopGame();
+                    item.remove();
+                    return;
+                }
+
+            } else if (type === 'powerup_skull') {
+                gameState.score = Math.max(0, gameState.score - 100);
+                gameState.combo = 0;
+                createVfx(cx, cy, '#9333ea');
+                triggerVisualMessage('☠️ -100 PUNTOS', rect.left - 30, rect.top, '#9333ea');
+                player.style.filter = 'brightness(0.6) saturate(0.3) drop-shadow(0 0 30px #9333ea)';
+                setTimeout(function() {
+                    player.style.filter = 'drop-shadow(0 15px 30px rgba(255, 77, 148, 0.6))';
+                }, 300);
+
+            } else if (type === 'powerup_pill') {
+                if (gameState.isBig) {
+                    deactivateBigMode();
+                }
+                activateBigMode();
+                createVfx(cx, cy, '#3b82f6');
+            }
+
+            scoreVal.innerText = gameState.score;
+            gameState.speedMultiplier = 1 + (gameState.score / 600);
+            item.remove();
+        }
+
+        function createVfx(x, y, color) {
+            for (var i = 0; i < 10; i++) {
+                var p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.width = (Math.random() * 8 + 4) + 'px';
+                p.style.height = p.style.width;
+                p.style.backgroundColor = color;
+
+                var tx = (Math.random() - 0.5) * 150;
+                var ty = (Math.random() - 0.5) * 150;
+                p.style.setProperty('--tx', tx + 'px');
+                p.style.setProperty('--ty', ty + 'px');
+
+                viewport.appendChild(p);
+                (function(el) { setTimeout(function() { el.remove(); }, 800); })(p);
+            }
+        }
+
+        function triggerVisualMessage(msg, x, y, color) {
+            var t = document.createElement('div');
+            t.className = 'combo-text kissy-font';
+            t.innerText = msg;
+            t.style.left = Math.min(window.innerWidth - 200, Math.max(20, x)) + 'px';
+            t.style.top = y + 'px';
+            if (color === '#9333ea') {
+                t.style.color = '#9333ea';
+                t.style.textShadow = '0 0 15px rgba(147,51,234,0.8), 2px 2px 0 white';
+            } else if (color === '#3b82f6') {
+                t.style.color = '#3b82f6';
+                t.style.textShadow = '0 0 15px rgba(59,130,246,0.8), 2px 2px 0 white';
+            } else if (color === '#333') {
+                t.style.color = '#333';
+                t.style.textShadow = '0 0 15px rgba(0,0,0,0.6), 2px 2px 0 white';
+            } else {
+                t.style.color = color || '#ff4d94';
+            }
+            viewport.appendChild(t);
+            setTimeout(function() { t.remove(); }, 600);
+        }
+
+        function stopGame() {
+            gameState.active = false;
+            gameState.paused = false;
+            if (gameState.bigInterval) clearInterval(gameState.bigInterval);
+            if (gameState.bigTimer) clearTimeout(gameState.bigTimer);
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (rafId) cancelAnimationFrame(rafId);
+            gameState.isBig = false;
+            player.classList.remove('player-big');
+            timerBar.style.display = 'none';
+            btnPause.style.display = 'none';
+            finalScore.innerText = gameState.score;
+            gameOverScreen.style.display = 'flex';
+            setTimeout(function() {
+                gameOverScreen.style.opacity = '1';
+            }, 50);
+        }
+
+        updateLivesUI();
+    </script>
+</body>
+</html>
+
